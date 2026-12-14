@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dwarfworks</title>
+    <meta name="description" content="A little dwarf in AR. Point, tap and watch him dig." />
+    <meta name="theme-color" content="#1b140e" />
+
+    <!-- Icons: browser tab and iPhone home screen -->
+    <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png" />
+    <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+
+    <!-- Link preview when the URL is shared in a chat (Open Graph).
+         Chat apps need the full URL of the image, a relative path does not work. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://fyrloki.github.io/basil-dwarfworks/" />
+    <meta property="og:title" content="Dwarfworks" />
+    <meta property="og:description" content="A little dwarf in AR. Point, tap and watch him dig." />
+    <meta property="og:image" content="https://fyrloki.github.io/basil-dwarfworks/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <script type="module" crossorigin src="./assets/index-DIrq24iD.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-CNDYMue7.css">
+  </head>
+  <body>
+    <div id="loading-screen" class="loading-screen">
+      <h1 class="loading-title">Dwarfworks</h1>
+      <p id="loading-text" class="loading-text">Loading…</p>
+      <div class="loading-track">
+        <div id="loading-bar" class="loading-bar"></div>
+      </div>
+    </div>
+
+    <!-- Shown on top of everything when AR cannot start. Same look as the loading screen. -->
+    <div id="error-screen" class="loading-screen error-screen" hidden>
+      <h1 class="loading-title">Dwarfworks</h1>
+      <p id="error-text" class="loading-text error-text"></p>
+      <button id="error-retry" class="error-button" type="button">Try again</button>
+    </div>
+
+    <!-- The libraries are loaded here and not in <head>: the browser can show
+         the loading screen above while they download. They still run before
+         the <a-scene> below is read. -->
+    <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
+    <script src="https://cdn.jsdelivr.net/gh/c-frame/aframe-extras@7.2.0/dist/aframe-extras.min.js"></script>
+
+    <!-- Own scanning hint, replaces the default MindAR scanning screen -->
+    <div id="scan-frame" class="scan-frame hidden"></div>
+    <div id="scan-hint" class="hint hidden">Point your camera at the token</div>
+    <div id="tap-hint" class="hint hidden">Tap the dwarf</div>
+    <div id="lost-hint" class="hint hidden">Token lost. Point your camera at it again</div>
+    <div id="sound-hint" class="hint hint-top hidden">🔊 Turn your sound on</div>
+
+    <a-scene
+      mindar-image="imageTargetSrc: targets.mind; filterMinCF: 0.0001; filterBeta: 0.001; uiScanning: no; uiLoading: no; uiError: no"
+      color-space="sRGB"
+      renderer="colorManagement: true, physicallyCorrectLights"
+      vr-mode-ui="enabled: false"
+      device-orientation-permission-ui="enabled: false"
+      shadow="type: pcfsoft"
+    >
+      <a-assets>
+        <a-asset-item id="dwarf" src="models/dwarf.glb"></a-asset-item>
+      </a-assets>
+
+      <!-- cursor + raycaster turn a tap on the screen into a click on .clickable entities.
+           far: MindAR scales the scene in image pixels, so the target is often
+           several thousand units away. The default range of 1000 is too short. -->
+      <a-camera
+        position="0 0 0"
+        look-controls="enabled: false"
+        cursor="rayOrigin: mouse; fuse: false"
+        raycaster="objects: .clickable; far: 100000"
+      ></a-camera>
+
+      <a-entity light="type: ambient; intensity: 1.2"></a-entity>
+
+      <!-- 1 unit = width of the target image, z points out of the image -->
+      <a-entity id="dwarf-target" mindar-image-target="targetIndex: 0">
+        <!-- Sun light, fixed to the image so the shadow always falls the same
+             way on the table. It comes from the back left and not too steep,
+             so the shadow falls next to the dwarf and is not hidden by him.
+             shadowCameraAutomatic fits the shadow area to the dwarf.
+             far: MindAR works in image pixels, so the light is thousands of
+             units away from the dwarf. -->
+        <a-entity id="light-target" position="0 0 0"></a-entity>
+        <a-entity
+          light="type: directional; intensity: 2; target: #light-target;
+                 castShadow: true; shadowMapWidth: 1024; shadowMapHeight: 1024;
+                 shadowCameraAutomatic: #dwarf-model; shadowCameraFar: 100000"
+          position="-0.7 0.8 1"
+        ></a-entity>
+
+        <!-- Invisible floor on the image: shows only the shadow of the dwarf.
+             alphaToCoverage is on by default but needs antialiasing, which
+             A-Frame turns off on phones. The shadow would then not show. -->
+        <a-plane
+          id="shadow-plane"
+          width="2"
+          height="2"
+          material="shader: shadow; opacity: 0.5; alphaToCoverage: false"
+          shadow="cast: false; receive: true"
+        ></a-plane>
+
+        <a-entity
+          id="dwarf-model"
+          gltf-model="#dwarf"
+          position="0.14 -0.058 0"
+          rotation="90 0 0"
+          scale="0.7 0.7 0.7"
+          animation-mixer="clip: Idle; loop: repeat"
+          shadow="cast: true; receive: false"
+        >
+          <!-- Invisible box around dwarf and rock: easier to tap than the
+               thin parts of the model. The click bubbles up to #dwarf-model. -->
+          <a-box
+            class="clickable"
+            position="-0.135 0.6 -0.08"
+            width="1.35"
+            height="1.25"
+            depth="0.85"
+            material="visible: false"
+          ></a-box>
+        </a-entity>
+      </a-entity>
+    </a-scene>
+
+  </body>
+</html>
